@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SC Diary">
+<meta name="theme-color" content="#0D1E1C">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>SC Diary</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09100F;--surface:#0D1E1C;--surface2:#112322;
+  --teal:#00504E;--teal-mid:#006B68;--teal-lt:#E0EFEE;
+  --amber:#C8820A;--amber-lt:#FDF3DC;--amber-md:#E8C87A;
+  --white:#F4F8F7;--off:#EEF4F3;--cream:#E4EDEC;
+  --stone:#8AADAA;--txt:#0D1E1C;--txt-mid:#3A5A58;--txt-lt:#7A9A98;
+  --line:#C0CCCB;--wknd:#EBF2F2;
+  --fh:'Barlow Condensed',sans-serif;--fb:'Barlow',sans-serif;
+}
+html,body{height:100%;background:var(--bg);font-family:var(--fb);color:var(--white);overflow:hidden}
+
+/* ── APP SHELL ── */
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#topbar{
+  display:flex;align-items:center;gap:8px;padding:0 12px;
+  height:52px;background:var(--surface);
+  border-bottom:2px solid var(--amber);flex-shrink:0;
+}
+#topbar img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0}
+#year-btn{
+  background:var(--amber);color:var(--surface);
+  font-family:var(--fh);font-weight:700;font-size:13px;
+  letter-spacing:.05em;padding:5px 12px;border-radius:4px;border:none;
+  cursor:pointer;flex-shrink:0
+}
+#hdr-text{flex:1;min-width:0}
+#hdr-text h1{font-family:var(--fh);font-size:16px;font-weight:700;
+  color:var(--white);letter-spacing:.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hdr-text p{font-size:10px;color:var(--amber);letter-spacing:.08em;
+  text-transform:uppercase;margin-top:1px}
+#brand{font-family:var(--fh);font-size:11px;font-weight:700;
+  color:var(--amber);letter-spacing:.1em;flex-shrink:0}
+
+/* ── BODY ROW ── */
+#body-row{display:flex;flex:1;overflow:hidden}
+
+/* ── MAIN SCROLL ── */
+#main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  background:var(--off);color:var(--txt)}
+
+/* ── MONTH TABS ── */
+#tabs{
+  width:40px;background:var(--surface);
+  display:flex;flex-direction:column;
+  border-left:1px solid rgba(0,80,78,.4);flex-shrink:0;overflow:hidden
+}
+.mtab{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;border-bottom:1px solid rgba(0,0,0,.3);
+  transition:background .15s;user-select:none
+}
+.mtab span{
+  font-family:var(--fh);font-size:7.5px;font-weight:700;
+  letter-spacing:.1em;writing-mode:vertical-rl;
+  text-orientation:mixed;transform:rotate(180deg);
+}
+.mtab.on{background:var(--teal)}
+.mtab.on span{color:rgba(220,240,238,.85)}
+.mtab.active{background:var(--amber)}
+.mtab.active span{color:var(--surface)}
+.mtab.off{background:#0A1514}
+.mtab.off span{color:#1E2E2C}
+
+/* ── BOTTOM NAV ── */
+#bottom-nav{
+  display:flex;align-items:center;gap:6px;padding:6px 10px;
+  background:var(--surface);border-top:1px solid rgba(0,80,78,.4);
+  flex-shrink:0;flex-wrap:wrap;
+  padding-bottom:max(6px,env(safe-area-inset-bottom))
+}
+.nb{
+  font-family:var(--fh);font-weight:700;font-size:11px;
+  letter-spacing:.06em;padding:6px 11px;
+  background:var(--teal);color:rgba(220,240,238,.9);
+  border:none;border-radius:4px;cursor:pointer;white-space:nowrap
+}
+.nb:active{opacity:.75}
+.nb.gold{background:var(--surface2);color:var(--amber);border:1px solid var(--amber)}
+.nb.mid{background:var(--teal-mid)}
+.nb-sp{flex:1}
+
+/* ── VIEWS ── */
+.view{display:none}
+.view.active{display:block}
+
+/* ── SAVE INDICATOR ── */
+#saved{
+  position:fixed;top:58px;right:48px;
+  font-size:10px;font-weight:600;color:var(--amber);
+  background:var(--surface);padding:3px 8px;border-radius:4px;
+  border:1px solid var(--amber);opacity:0;transition:opacity .3s;
+  pointer-events:none;z-index:999
+}
+#saved.show{opacity:1}
+
+/* ═══════ COVER ═══════ */
+#view-cover{
+  background:var(--bg);min-height:100%;
+  padding:28px 20px;position:relative
+}
+.cv-bar{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--amber)}
+.cv-bar2{position:absolute;left:6px;top:0;bottom:0;width:3px;background:var(--teal)}
+.cv-yr{font-family:var(--fh);font-size:80px;font-weight:800;color:var(--amber);line-height:.9;letter-spacing:-.02em}
+.cv-yr2{font-family:var(--fh);font-size:26px;font-weight:600;color:#555;margin-bottom:14px}
+.cv-title{font-family:var(--fh);font-size:28px;font-weight:700;color:var(--white);letter-spacing:.04em}
+.cv-brand{font-family:var(--fh);font-size:13px;font-weight:600;color:var(--teal-mid);letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.cv-sub{font-size:11px;color:var(--txt-lt);letter-spacing:.1em;text-transform:uppercase;margin-top:4px;margin-bottom:20px}
+.cv-line{width:55%;height:1px;background:var(--teal);margin-bottom:20px}
+.cv-btns{display:flex;flex-direction:column;gap:8px;margin-bottom:24px;max-width:260px}
+.cv-btn{
+  font-family:var(--fh);font-weight:700;font-size:14px;
+  letter-spacing:.06em;padding:12px 18px;border:none;border-radius:4px;
+  cursor:pointer;text-align:center
+}
+.cv-btn:active{opacity:.8}
+.cv-amber{background:var(--amber);color:var(--surface)}
+.cv-teal{background:var(--teal);color:var(--white)}
+.qj-lbl{font-size:10px;color:#666;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.qj-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.qj-btn{
+  font-family:var(--fh);font-weight:700;font-size:11px;
+  letter-spacing:.08em;padding:4px 9px;
+  background:var(--teal);color:rgba(220,240,238,.9);
+  border:none;border-radius:4px;cursor:pointer
+}
+.qj-btn:active{background:var(--teal-mid)}
+.cv-logo{
+  position:absolute;right:16px;bottom:16px;
+  width:min(140px,35vw);height:min(140px,35vw);
+  opacity:.2;border-radius:50%;object-fit:cover
+}
+
+/* ═══════ YEAR ═══════ */
+.pg-hdr{background:var(--surface);padding:12px 14px 10px;
+  border-bottom:1px solid rgba(0,80,78,.3)}
+.pg-hdr h2{font-family:var(--fh);font-size:20px;font-weight:700;
+  color:var(--white);letter-spacing:.04em}
+.pg-hdr p{font-size:10px;color:var(--amber);letter-spacing:.08em;
+  text-transform:uppercase;margin-top:2px}
+.year-grid{display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));
+  gap:10px;padding:12px}
+.mcard{background:var(--white);border-radius:8px;border:1px solid var(--line);
+  overflow:hidden;cursor:pointer}
+.mcard:active{opacity:.85}
+.mcard-hdr{background:var(--surface);padding:9px 11px;
+  display:flex;justify-content:space-between;align-items:center}
+.mcard-hdr h3{font-family:var(--fh);font-size:15px;font-weight:700;
+  color:var(--amber);letter-spacing:.06em}
+.mcard-hdr span{font-size:10px;color:var(--teal-mid)}
+.mini-cal{padding:7px 10px 9px}
+.mc-row{display:grid;grid-template-columns:repeat(7,1fr)}
+.mc-hd span{font-size:9px;font-weight:600;color:var(--txt-lt);
+  text-align:center;padding:2px 0;letter-spacing:.06em}
+.mc-hd span.w{color:var(--stone)}
+.mc-day{font-size:11px;color:var(--txt);text-align:center;
+  padding:2px 0;border-radius:3px;position:relative}
+.mc-day.w{color:var(--txt-lt)}
+.mc-day.e{color:transparent}
+.mc-day.has::after{content:'';position:absolute;bottom:0;left:50%;
+  transform:translateX(-50%);width:4px;height:4px;
+  background:var(--amber);border-radius:50%}
+
+/* ═══════ MONTH ═══════ */
+.cal-hdr-row{display:grid;grid-template-columns:34px repeat(7,1fr);
+  background:var(--surface2);border-bottom:1px solid rgba(0,80,78,.3)}
+.cal-hc{font-family:var(--fh);font-size:10px;font-weight:700;
+  letter-spacing:.1em;color:rgba(200,130,10,.9);
+  text-align:center;padding:7px 2px}
+.cal-hc.w{color:var(--txt-lt)}
+.cal-hc.wk{color:var(--txt-lt)}
+.cal-wrow{display:grid;grid-template-columns:34px repeat(7,1fr);
+  border-bottom:1px solid var(--line);min-height:60px}
+.cal-wn{background:var(--cream);display:flex;align-items:center;
+  justify-content:center;font-size:11px;font-weight:600;
+  color:var(--txt-mid);border-right:1px solid var(--line);cursor:pointer}
+.cal-wn:active{background:var(--teal-lt)}
+.cal-dc{padding:5px 6px;border-right:1px solid var(--line);
+  cursor:pointer;position:relative;background:var(--white)}
+.cal-dc:last-child{border-right:none}
+.cal-dc.w{background:var(--wknd)}
+.cal-dc.e{cursor:default;background:rgba(0,0,0,.02)}
+.cal-dc:not(.e):active{background:var(--teal-lt)}
+.cal-dn{font-family:var(--fh);font-size:15px;font-weight:700;color:var(--txt)}
+.cal-dc.w .cal-dn{color:var(--txt-lt)}
+.cal-dot{position:absolute;top:5px;right:5px;width:6px;height:6px;
+  background:var(--amber);border-radius:50%}
+.cal-prev{font-size:9px;color:var(--txt-lt);margin-top:2px;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;line-height:1.3}
+
+/* ═══════ WEEK ═══════ */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);
+  border-bottom:1px solid var(--line)}
+.wday-col{border-right:1px solid var(--line)}
+.wday-col:last-child{border-right:none}
+.wday-hdr{background:var(--surface);padding:7px 5px;cursor:pointer}
+.wday-hdr.w{background:#1A2E2C}
+.wday-hdr:active{background:var(--teal)}
+.wday-name{font-family:var(--fh);font-size:8.5px;font-weight:700;
+  color:var(--amber);letter-spacing:.1em;display:block}
+.wday-hdr.w .wday-name{color:var(--txt-lt)}
+.wday-num{font-family:var(--fh);font-size:18px;font-weight:800;
+  color:var(--white);line-height:1.1}
+.wday-num.out{color:#3A5050}
+.wday-body{padding:3px;min-height:160px}
+.wday-body textarea{width:100%;min-height:155px;font-size:11px;
+  line-height:1.6;padding:3px;background:transparent;border:none;
+  outline:none;resize:none;color:var(--txt);font-family:var(--fb)}
+.week-int{padding:8px 12px;border-top:1px solid var(--line);
+  background:var(--white);display:flex;align-items:center;gap:8px}
+.week-int label{font-size:10px;font-weight:600;color:var(--txt-lt);
+  letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.week-int input{flex:1;font-size:13px;color:var(--txt);
+  border-bottom:1px solid var(--line);padding:2px 0;
+  background:transparent;border-top:none;border-left:none;border-right:none;outline:none}
+
+/* ═══════ DAY ═══════ */
+.prod-bar{background:var(--amber-lt);border-bottom:1px solid var(--amber-md)}
+.prod-lbl{background:var(--amber);padding:5px 12px;
+  font-family:var(--fh);font-size:11px;font-weight:700;
+  letter-spacing:.1em;color:var(--surface)}
+.prod-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:7px 10px 9px}
+.pf{display:flex;flex-direction:column;gap:3px}
+.pf-lbl{font-size:9px;font-weight:600;color:var(--txt-lt);
+  letter-spacing:.1em;text-transform:uppercase}
+.pf input{background:transparent;border-bottom:1px solid var(--amber-md);
+  padding:3px 0;font-size:13px;color:var(--txt);outline:none;width:100%}
+.day-cols{display:grid;grid-template-columns:1fr 1.4fr .7fr;gap:0}
+.dcol{border-right:1px solid var(--line);padding:8px 8px 0}
+.dcol:last-child{border-right:none}
+.slbl{font-size:9px;font-weight:600;color:var(--txt-lt);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;display:block}
+.sched-list{display:flex;flex-direction:column}
+.srow{display:grid;grid-template-columns:26px 1fr;
+  border-bottom:1px solid var(--line);min-height:30px;align-items:stretch}
+.shour{background:var(--cream);font-size:9px;font-weight:700;
+  color:var(--txt-mid);display:flex;align-items:center;justify-content:center;
+  border-right:1px solid var(--line);font-family:var(--fh);letter-spacing:.05em;flex-shrink:0}
+.srow input{padding:4px 5px;font-size:11px;color:var(--txt);
+  background:transparent;border:none;outline:none;width:100%}
+.ta-box{background:var(--teal-lt);border:1px solid var(--line);
+  border-radius:4px;padding:7px;margin-bottom:5px}
+.ta-box textarea{width:100%;background:transparent;border:none;
+  outline:none;font-size:13px;line-height:1.5;color:var(--txt);
+  resize:none;font-family:var(--fb);min-height:100px}
+.pri-box{background:var(--teal-lt);border:1px solid var(--line);
+  border-radius:4px;padding:4px 7px;margin-bottom:5px}
+.pri-row{display:flex;gap:7px;align-items:center;
+  padding:5px 0;border-bottom:1px solid var(--line)}
+.pri-row:last-child{border-bottom:none}
+.pri-dot{width:7px;height:7px;background:var(--amber);
+  border-radius:50%;flex-shrink:0}
+.pri-row input{flex:1;font-size:13px;color:var(--txt);
+  background:transparent;border-bottom:1px solid var(--line);
+  border-top:none;border-left:none;border-right:none;padding:2px 0;outline:none}
+
+/* ═══════ JOURNAL ═══════ */
+.jbody{display:grid;grid-template-columns:1fr 1.8fr}
+@media(max-width:600px){.jbody{grid-template-columns:1fr}}
+.jprompts{border-right:1px solid var(--line);padding:10px;
+  display:flex;flex-direction:column;gap:8px}
+.jprompt{display:flex;flex-direction:column;flex:1}
+.jp-lbl{font-size:9px;font-weight:600;color:var(--txt-lt);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.jprompt textarea{flex:1;min-height:55px;background:var(--teal-lt);
+  border:1px solid var(--line);border-radius:4px;padding:7px;
+  font-size:13px;line-height:1.5;color:var(--txt);
+  resize:none;outline:none;font-family:var(--fb)}
+.jfree{padding:10px;display:flex;flex-direction:column}
+.jfree-lbl{font-size:9px;font-weight:600;color:var(--txt-lt);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px}
+.jfree textarea{flex:1;min-height:380px;background:var(--teal-lt);
+  border:1px solid var(--line);border-radius:4px;padding:9px;
+  font-size:14px;line-height:1.8;color:var(--txt);
+  resize:none;outline:none;font-family:var(--fb)}
+
+/* ═══════ REFLECT ═══════ */
+.rbody{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:600px){.rbody{grid-template-columns:1fr}}
+.rcol{padding:12px;border-right:1px solid var(--line)}
+.rcol:last-child{border-right:none}
+.rsec{margin-bottom:14px}
+.rsec-lbl{font-size:9px;font-weight:600;color:var(--txt-lt);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;display:block}
+.win-row{display:flex;gap:7px;align-items:center;margin-bottom:5px}
+.win-dot{width:7px;height:7px;background:var(--amber);border-radius:50%;flex-shrink:0}
+.win-row input{flex:1;font-size:13px;color:var(--txt);
+  border-bottom:1px solid var(--line);padding:2px 0;
+  background:transparent;border-top:none;border-left:none;border-right:none;outline:none}
+.diff-row{margin-bottom:5px}
+.diff-row input{width:100%;font-size:13px;color:var(--txt);
+  border-bottom:1px solid var(--line);padding:2px 0;
+  background:transparent;border-top:none;border-left:none;border-right:none;outline:none}
+.rrate-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.rrate-lbl{font-size:12px;font-weight:600;color:var(--txt);min-width:78px}
+.circles{display:flex;gap:5px}
+.circle{width:30px;height:30px;border-radius:50%;
+  border:2px solid var(--teal-mid);background:var(--cream);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--fh);font-size:13px;font-weight:700;color:var(--txt-mid);
+  cursor:pointer;transition:all .15s;user-select:none}
+.circle:active{transform:scale(.9)}
+.circle.sel{background:var(--teal);border-color:var(--teal);color:var(--white)}
+.notes-box{background:var(--teal-lt);border:1px solid var(--line);
+  border-radius:4px;padding:7px}
+.notes-box textarea{width:100%;min-height:70px;background:transparent;
+  border:none;outline:none;font-size:13px;line-height:1.5;
+  color:var(--txt);resize:none;font-family:var(--fb)}
+.pb80{padding-bottom:80px}
+
+/* ── NOTIFICATIONS ── */
+.srow{position:relative}
+.bell-btn{
+  background:none;border:none;cursor:pointer;
+  font-size:13px;padding:0 4px;opacity:0.4;
+  transition:opacity .15s;flex-shrink:0;line-height:1;
+  color:var(--txt);
+}
+.bell-btn:active{opacity:1}
+.bell-btn.set{opacity:1;filter:none}
+.bell-btn.set::after{
+  content:'';position:absolute;top:4px;right:2px;
+  width:6px;height:6px;background:var(--amber);
+  border-radius:50%;pointer-events:none;
+}
+
+/* Reminder picker modal */
+#reminder-modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  display:none;align-items:center;justify-content:center;
+  z-index:9999;padding:20px;
+}
+#reminder-modal.open{display:flex}
+#reminder-card{
+  background:var(--surface);border-radius:10px;
+  border:1px solid var(--amber);padding:20px;
+  width:min(320px,90vw);
+}
+#reminder-card h3{
+  font-family:var(--fh);font-size:18px;font-weight:700;
+  color:var(--amber);letter-spacing:.06em;margin-bottom:4px;
+}
+#reminder-card p{font-size:12px;color:var(--txt-lt);margin-bottom:16px}
+.reminder-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.ropt{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface2);border:1px solid var(--teal);
+  border-radius:6px;padding:10px 14px;cursor:pointer;
+  transition:background .15s;
+}
+.ropt:active{background:var(--teal)}
+.ropt span{font-family:var(--fh);font-size:14px;font-weight:600;
+  color:var(--white);letter-spacing:.04em}
+.ropt small{font-size:11px;color:var(--txt-lt)}
+.ropt.active-opt{background:var(--teal);border-color:var(--amber)}
+.ropt.active-opt span{color:var(--amber)}
+.reminder-btns{display:flex;gap:8px;justify-content:flex-end}
+.rcancel{
+  font-family:var(--fh);font-weight:700;font-size:12px;
+  padding:8px 16px;background:transparent;color:var(--txt-lt);
+  border:1px solid var(--txt-lt);border-radius:4px;cursor:pointer;
+}
+.rclear{
+  font-family:var(--fh);font-weight:700;font-size:12px;
+  padding:8px 16px;background:transparent;color:#E05050;
+  border:1px solid #E05050;border-radius:4px;cursor:pointer;
+}
+.rsave{
+  font-family:var(--fh);font-weight:700;font-size:12px;
+  padding:8px 16px;background:var(--amber);color:var(--surface);
+  border:none;border-radius:4px;cursor:pointer;
+}
+
+/* Permission banner */
+#notif-banner{
+  display:none;background:var(--amber);padding:10px 14px;
+  align-items:center;gap:10px;flex-shrink:0;
+}
+#notif-banner.show{display:flex}
+#notif-banner p{flex:1;font-size:12px;color:var(--surface);font-weight:600}
+#notif-banner button{
+  font-family:var(--fh);font-weight:700;font-size:12px;
+  padding:6px 12px;border:none;border-radius:4px;cursor:pointer;
+  background:var(--surface);color:var(--amber);flex-shrink:0;
+}
+#notif-dismiss{background:transparent!important;color:var(--surface)!important;opacity:.7}
+</style>
+</head>
+<body>
+<div id="saved">SAVED</div>
+<!-- NOTIFICATION PERMISSION BANNER -->
+<div id="notif-banner">
+  <p>🔔 Enable notifications to get reminders for your schedule</p>
+  <button onclick="requestNotifPermission()">Enable</button>
+  <button id="notif-dismiss" onclick="dismissNotifBanner()">✕</button>
+</div>
+
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <img id="logo" src="icon-192.png" alt="SC">
+    <button id="year-btn" onclick="goCover()">⌂ HOME</button>
+    <div id="hdr-text">
+      <h1 id="h1">The Stunt Collective</h1>
+      <p id="h2">Daily Diary 2026–2027</p>
+    </div>
+    <span id="brand">THE STUNT COLLECTIVE</span>
+  </div>
+
+  <!-- BODY ROW -->
+  <div id="body-row">
+
+    <!-- MAIN -->
+    <div id="main">
+
+      <!-- COVER -->
+      <div id="view-cover" class="view active">
+        <div class="cv-bar"></div><div class="cv-bar2"></div>
+        <div class="cv-yr">2026</div>
+        <div class="cv-yr2">— 2027</div>
+        <div class="cv-title">DAILY DIARY</div>
+        <div class="cv-brand">The Stunt Collective</div>
+        <div class="cv-sub">Performance · Focus · Gratitude</div>
+        <div class="cv-line"></div>
+        <div class="cv-btns">
+          <button class="cv-btn cv-amber" onclick="goYear(2026)">OPEN 2026 PLANNER →</button>
+          <button class="cv-btn cv-teal"  onclick="goYear(2027)">OPEN 2027 PLANNER →</button>
+        </div>
+        <div class="qj-lbl">Quick jump 2026</div>
+        <div class="qj-row" id="qj26"></div>
+        <div class="qj-lbl" style="margin-top:6px">Quick jump 2027</div>
+        <div class="qj-row" id="qj27"></div>
+        <img class="cv-logo" src="icon-512.png" alt="">
+      </div>
+
+      <!-- YEAR -->
+      <div id="view-year" class="view">
+        <div class="pg-hdr"><h2 id="yr-title">2026</h2><p>Tap a month to open it</p></div>
+        <div class="year-grid" id="yr-grid"></div>
+        <div class="pb80"></div>
+      </div>
+
+      <!-- MONTH -->
+      <div id="view-month" class="view">
+        <div class="pg-hdr"><h2 id="mo-title">April 2026</h2><p>Tap a date to open that day</p></div>
+        <div id="mo-body"></div>
+        <div class="pb80"></div>
+      </div>
+
+      <!-- WEEK -->
+      <div id="view-week" class="view">
+        <div class="pg-hdr"><h2 id="wk-title">Week 14</h2><p id="wk-sub"></p></div>
+        <div id="wk-body"></div>
+        <div class="pb80"></div>
+      </div>
+
+      <!-- DAY -->
+      <div id="view-day" class="view">
+        <div class="pg-hdr"><h2 id="day-title"></h2><p id="day-sub"></p></div>
+        <div id="day-body"></div>
+        <div class="pb80"></div>
+      </div>
+
+      <!-- JOURNAL -->
+      <div id="view-journal" class="view">
+        <div class="pg-hdr"><h2 id="jnl-title"></h2><p id="jnl-sub">Free writing space</p></div>
+        <div id="jnl-body"></div>
+        <div class="pb80"></div>
+      </div>
+
+      <!-- REFLECT -->
+      <div id="view-reflect" class="view">
+        <div class="pg-hdr"><h2 id="ref-title"></h2><p id="ref-sub"></p></div>
+        <div id="ref-body"></div>
+        <div class="pb80"></div>
+      </div>
+
+    </div><!-- /main -->
+
+    <!-- MONTH TABS -->
+    <div id="tabs"></div>
+
+  </div><!-- /body-row -->
+
+  <!-- BOTTOM NAV -->
+  <div id="bottom-nav"></div>
+
+</div><!-- /app -->
+
+<!-- REMINDER MODAL -->
+<div id="reminder-modal">
+  <div id="reminder-card">
+    <h3 id="rmodal-title">Set Reminder</h3>
+    <p id="rmodal-sub">Choose how far in advance to be notified</p>
+    <div class="reminder-opts">
+      <div class="ropt" data-mins="15"  onclick="selectReminderOpt(this)"><span>15 minutes before</span><small>Quick heads-up</small></div>
+      <div class="ropt" data-mins="30"  onclick="selectReminderOpt(this)"><span>30 minutes before</span><small>Getting ready</small></div>
+      <div class="ropt" data-mins="60"  onclick="selectReminderOpt(this)"><span>1 hour before</span><small>Prep time</small></div>
+      <div class="ropt" data-mins="120" onclick="selectReminderOpt(this)"><span>2 hours before</span><small>Plenty of time</small></div>
+      <div class="ropt" data-mins="1440" onclick="selectReminderOpt(this)"><span>Day before</span><small>Evening reminder</small></div>
+    </div>
+    <div class="reminder-btns">
+      <button class="rclear" onclick="clearReminder()">Clear</button>
+      <button class="rcancel" onclick="closeReminderModal()">Cancel</button>
+      <button class="rsave" onclick="saveReminder()">Set Reminder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STUNT COLLECTIVE DIARY — NAVIGATION ENGINE
+// ═══════════════════════════════════════════════════════
+const MN = ["January","February","March","April","May","June",
+            "July","August","September","October","November","December"];
+const MA = ["JAN","FEB","MAR","APR","MAY","JUN",
+            "JUL","AUG","SEP","OCT","NOV","DEC"];
+const DF = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const DS = ["MON","TUE","WED","THU","FRI","SAT","SUN"];
+
+let CY = 2026; // current year context
+let saveT = null;
+
+// ── STORAGE ──────────────────────────────────
+const L = {
+  get:(k,d='')=>{ try{return localStorage.getItem('scd_'+k)??d}catch{return d} },
+  set:(k,v)=>{ try{localStorage.setItem('scd_'+k,v);flash()}catch(e){} },
+  obj:(k,d={})=>{ try{const v=localStorage.getItem('scd_'+k);return v?JSON.parse(v):d}catch{return d} },
+  oset:(k,v)=>{ try{localStorage.setItem('scd_'+k,JSON.stringify(v));flash()}catch(e){} }
+};
+function flash(){
+  const el=document.getElementById('saved');
+  el.classList.add('show');
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>el.classList.remove('show'),1400);
+}
+function bind(el,key){
+  el.value=L.get(key,'');
+  el.addEventListener('input',()=>{
+    clearTimeout(el._t);
+    el._t=setTimeout(()=>L.set(key,el.value),500);
+  });
+}
+
+// ── DATES ────────────────────────────────────
+function dim(y,m){return new Date(y,m,0).getDate()}
+function fdow(y,m){return(new Date(y,m-1,1).getDay()+6)%7}
+function dk(y,m,d){return`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function pd(s){const[y,m,d]=s.split('-').map(Number);return{y,m,d}}
+function isoWk(y,m,d){
+  const dt=new Date(y,m-1,d),t=new Date(dt);
+  t.setDate(t.getDate()+3-(t.getDay()+6)%7);
+  const w1=new Date(t.getFullYear(),0,4);
+  return 1+Math.round(((t-w1)/86400000-3+(w1.getDay()+6)%7)/7);
+}
+function wkDates(y,wk){
+  const j4=new Date(y,0,4),s=new Date(j4);
+  s.setDate(j4.getDate()-(j4.getDay()+6)%7+(wk-1)*7);
+  return Array.from({length:7},(_,i)=>{
+    const d=new Date(s);d.setDate(s.getDate()+i);
+    return{y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),
+           key:dk(d.getFullYear(),d.getMonth()+1,d.getDate()),i};
+  });
+}
+function prevDK(s){const{y,m,d}=pd(s),dt=new Date(y,m-1,d-1);return dk(dt.getFullYear(),dt.getMonth()+1,dt.getDate())}
+function nextDK(s){const{y,m,d}=pd(s),dt=new Date(y,m-1,d+1);return dk(dt.getFullYear(),dt.getMonth()+1,dt.getDate())}
+function inRange(y,m){return(y===2026&&m>=4)||(y===2027)}
+function hasEntry(dkey){return!!(L.get('day_w_'+dkey,'')||L.get('day_p1_'+dkey,''))}
+
+// ── VIEW SWITCHER ────────────────────────────
+function show(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const el=document.getElementById('view-'+name);
+  if(el){el.classList.add('active')}
+  document.getElementById('main').scrollTop=0;
+}
+
+// ── HEADER ───────────────────────────────────
+function hdr(t,s){
+  document.getElementById('h1').textContent=t;
+  document.getElementById('h2').textContent=s||'';
+}
+function setNav(html){document.getElementById('bottom-nav').innerHTML=html}
+
+// ── TABS ─────────────────────────────────────
+function buildTabs(){
+  const nav=document.getElementById('tabs');
+  nav.innerHTML='';
+  MA.forEach((a,i)=>{
+    const mn=i+1;
+    const avail=(CY===2026&&mn>=4)||(CY===2027);
+    const div=document.createElement('div');
+    div.className='mtab '+(avail?'on':'off');
+    div.dataset.mn=mn;
+    div.innerHTML=`<span>${a}</span>`;
+    if(avail) div.onclick=()=>goMonth(CY,mn);
+    nav.appendChild(div);
+  });
+}
+function activateTab(mn){
+  document.querySelectorAll('.mtab').forEach(t=>{
+    t.classList.remove('active');
+    if(parseInt(t.dataset.mn)===mn) t.classList.add('active');
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  COVER
+// ═══════════════════════════════════════════════════════
+function buildCover(){
+  ['26','27'].forEach(yr=>{
+    const row=document.getElementById('qj'+yr);
+    row.innerHTML='';
+    const start=yr==='26'?4:1;
+    for(let m=start;m<=12;m++){
+      const b=document.createElement('button');
+      b.className='qj-btn';
+      b.textContent=MA[m-1];
+      const y=parseInt('20'+yr);
+      b.onclick=()=>goMonth(y,m);
+      row.appendChild(b);
+    }
+  });
+}
+function goCover(){
+  hdr('The Stunt Collective','Daily Diary 2026–2027');
+  setNav(`<span class="nb-sp"></span>`);
+  activateTab(null);
+  show('cover');
+}
+
+// ═══════════════════════════════════════════════════════
+//  YEAR VIEW
+// ═══════════════════════════════════════════════════════
+function goYear(y){
+  CY=y;
+  buildTabs();
+  document.getElementById('yr-title').textContent=`${y} — Year at a Glance`;
+  hdr(`${y} Year View`,'Tap any month');
+  activateTab(null);
+  const other=y===2026?2027:2026;
+  setNav(`
+    <button class="nb gold" onclick="goCover()">⌂ HOME</button>
+    <button class="nb" onclick="goYear(${other})">${other} →</button>
+    <span class="nb-sp"></span>`);
+  buildYearGrid(y);
+  show('year');
+}
+function buildYearGrid(y){
+  const g=document.getElementById('yr-grid');
+  g.innerHTML='';
+  const start=y===2026?4:1;
+  for(let m=start;m<=12;m++) g.appendChild(mcard(y,m));
+}
+function mcard(y,m){
+  const card=document.createElement('div');
+  card.className='mcard';
+  card.onclick=()=>goMonth(y,m);
+  card.innerHTML=`<div class="mcard-hdr"><h3>${MN[m-1].toUpperCase()}</h3><span>${y} →</span></div>`;
+  const cal=document.createElement('div');
+  cal.className='mini-cal';
+  const hr=document.createElement('div');
+  hr.className='mc-row mc-hd';
+  DS.forEach((d,i)=>{
+    const s=document.createElement('span');
+    s.textContent=d[0];if(i>=5)s.className='w';
+    hr.appendChild(s);
+  });
+  cal.appendChild(hr);
+  const first=fdow(y,m),days=dim(y,m);
+  let cells=Array(first).fill(0).concat(Array.from({length:days},(_,i)=>i+1));
+  while(cells.length%7)cells.push(0);
+  for(let r=0;r<cells.length/7;r++){
+    const row=document.createElement('div');row.className='mc-row';
+    for(let c=0;c<7;c++){
+      const day=cells[r*7+c];
+      const s=document.createElement('span');
+      s.className='mc-day'+(day===0?' e':(c>=5?' w':''));
+      s.textContent=day||'';
+      if(day>0&&hasEntry(dk(y,m,day)))s.classList.add('has');
+      row.appendChild(s);
+    }
+    cal.appendChild(row);
+  }
+  card.appendChild(cal);
+  return card;
+}
+
+// ═══════════════════════════════════════════════════════
+//  MONTH VIEW
+// ═══════════════════════════════════════════════════════
+function goMonth(y,m){
+  CY=y;
+  buildTabs();
+  document.getElementById('mo-title').textContent=`${MN[m-1]} ${y}`;
+  hdr(`${MN[m-1]} ${y}`,'Tap a date');
+  activateTab(m);
+  setNav(`
+    <button class="nb gold" onclick="goCover()">⌂ HOME</button>
+    <button class="nb" onclick="goYear(${y})">← ${y}</button>
+    <span class="nb-sp"></span>`);
+  buildMonthCal(y,m);
+  show('month');
+}
+function buildMonthCal(y,m){
+  const cont=document.getElementById('mo-body');
+  cont.innerHTML='';
+  const hrow=document.createElement('div');hrow.className='cal-hdr-row';
+  const wh=document.createElement('div');wh.className='cal-hc wk';wh.textContent='WK';
+  hrow.appendChild(wh);
+  DS.forEach((d,i)=>{
+    const c=document.createElement('div');
+    c.className='cal-hc'+(i>=5?' w':'');c.textContent=d;hrow.appendChild(c);
+  });
+  cont.appendChild(hrow);
+  const first=fdow(y,m),days=dim(y,m);
+  let cells=Array(first).fill(0).concat(Array.from({length:days},(_,i)=>i+1));
+  while(cells.length%7)cells.push(0);
+  for(let r=0;r<cells.length/7;r++){
+    const row=document.createElement('div');row.className='cal-wrow';
+    const wd=cells[r*7]||cells[r*7+1]||cells[r*7+2];
+    const wn=wd?isoWk(y,m,wd):'';
+    const wc=document.createElement('div');wc.className='cal-wn';
+    wc.textContent=wn;if(wn)wc.onclick=()=>goWeek(y,wn);
+    row.appendChild(wc);
+    for(let c=0;c<7;c++){
+      const day=cells[r*7+c];
+      const cell=document.createElement('div');
+      cell.className='cal-dc'+(c>=5?' w':'')+(day===0?' e':'');
+      if(day>0){
+        const dkey=dk(y,m,day);
+        cell.innerHTML=`<div class="cal-dn">${day}</div>`;
+        if(hasEntry(dkey)){const dot=document.createElement('div');dot.className='cal-dot';cell.appendChild(dot)}
+        const prev=L.get('day_w_'+dkey,'').slice(0,50);
+        if(prev){const p=document.createElement('div');p.className='cal-prev';p.textContent=prev;cell.appendChild(p)}
+        cell.onclick=()=>goDay(dkey);
+      }
+      row.appendChild(cell);
+    }
+    cont.appendChild(row);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  WEEK VIEW
+// ═══════════════════════════════════════════════════════
+function goWeek(y,wk){
+  CY=y;
+  buildTabs();
+  const dates=wkDates(y,wk);
+  const fmt=d=>`${d.d} ${MN[d.m-1].slice(0,3).toUpperCase()}`;
+  document.getElementById('wk-title').textContent=`Week ${wk}`;
+  document.getElementById('wk-sub').textContent=`${fmt(dates[0])} – ${fmt(dates[6])}  · Tap a day to open`;
+  hdr(`Week ${wk}`,`${fmt(dates[0])} – ${fmt(dates[6])}`);
+  const midM=dates[3].m;
+  activateTab(midM);
+  setNav(`
+    <button class="nb gold" onclick="goCover()">⌂ HOME</button>
+    <button class="nb" onclick="goMonth(${y},${midM})">← ${MN[midM-1].slice(0,3)}</button>
+    <button class="nb mid" onclick="goReflect(${y},${wk})">✎ REFLECT</button>
+    <span class="nb-sp"></span>`);
+  buildWeek(y,wk,dates);
+  show('week');
+}
+function buildWeek(y,wk,dates){
+  const cont=document.getElementById('wk-body');cont.innerHTML='';
+  const grid=document.createElement('div');grid.className='week-grid';
+  dates.forEach((dd,i)=>{
+    const col=document.createElement('div');col.className='wday-col';
+    const hdr2=document.createElement('div');
+    hdr2.className='wday-hdr'+(i>=5?' w':'');
+    hdr2.innerHTML=`<span class="wday-name">${DS[i]}</span>
+      <span class="wday-num${dd.y!==y?' out':''}">${dd.d}</span>`;
+    hdr2.onclick=()=>goDay(dd.key);
+    col.appendChild(hdr2);
+    const body=document.createElement('div');body.className='wday-body';
+    const ta=document.createElement('textarea');ta.placeholder='Notes…';
+    bind(ta,`wk_${y}w${String(wk).padStart(2,'0')}_${i}`);
+    body.appendChild(ta);col.appendChild(body);grid.appendChild(col);
+  });
+  cont.appendChild(grid);
+  const intRow=document.createElement('div');intRow.className='week-int';
+  intRow.innerHTML='<label>Week intention</label>';
+  const inp=document.createElement('input');inp.type='text';inp.placeholder='Set your intention…';
+  bind(inp,`wk_int_${y}w${String(wk).padStart(2,'0')}`);
+  intRow.appendChild(inp);cont.appendChild(intRow);
+}
+
+// ═══════════════════════════════════════════════════════
+//  DAY VIEW
+// ═══════════════════════════════════════════════════════
+function goDay(dkey){
+  const{y,m,d}=pd(dkey);CY=y;
+  buildTabs();
+  const dt=new Date(y,m-1,d);
+  const dn=DF[(dt.getDay()+6)%7];
+  const wk=isoWk(y,m,d);
+  document.getElementById('day-title').textContent=`${dn}  ${String(d).padStart(2,'0')} ${MN[m-1]} ${y}`;
+  document.getElementById('day-sub').textContent=`Week ${wk}  ·  Type directly`;
+  hdr(`${dn.slice(0,3)} ${d} ${MN[m-1].slice(0,3)} ${y}`,`Week ${wk}`);
+  activateTab(m);
+  const prev=prevDK(dkey),next=nextDK(dkey);
+  const{y:py,m:pm}=pd(prev),{y:ny,m:nm}=pd(next);
+  setNav(`
+    <button class="nb gold" onclick="goCover()">⌂ HOME</button>
+    <button class="nb" onclick="goMonth(${y},${m})">← ${MN[m-1].slice(0,3)}</button>
+    <button class="nb" onclick="goWeek(${y},${wk})">WK ${wk}</button>
+    <button class="nb mid" onclick="goJournal('${dkey}')">✎ JOURNAL</button>
+    <span class="nb-sp"></span>
+    ${inRange(py,pm)?`<button class="nb" onclick="goDay('${prev}')">◂ PREV</button>`:''}
+    ${inRange(ny,nm)?`<button class="nb" onclick="goDay('${next}')">NEXT ▸</button>`:''}`);
+  buildDay(dkey,y,m,d,dn,wk);
+  show('day');
+}
+function buildDay(dkey,y,m,d,dn,wk){
+  const cont=document.getElementById('day-body');cont.innerHTML='';
+  // Production strip
+  const ps=document.createElement('div');ps.className='prod-bar';
+  ps.innerHTML='<div class="prod-lbl">THE STUNT COLLECTIVE — PRODUCTION</div>';
+  const pf=document.createElement('div');pf.className='prod-fields';
+  [['PRODUCTION / TITLE','day_p1_'+dkey,'Production / Title'],
+   ['','day_p2_'+dkey,'Production (cont.)'],
+   ['CALL TIME & LOCATION','day_c1_'+dkey,'Call time & location'],
+   ['','day_c2_'+dkey,'Call time (cont.)']
+  ].forEach(([lbl,k,ph])=>{
+    const div=document.createElement('div');div.className='pf';
+    if(lbl)div.innerHTML=`<span class="pf-lbl">${lbl}</span>`;
+    const inp=document.createElement('input');inp.type='text';inp.placeholder=ph;
+    bind(inp,k);div.appendChild(inp);pf.appendChild(div);
+  });
+  ps.appendChild(pf);cont.appendChild(ps);
+  // 3 columns
+  const cols=document.createElement('div');cols.className='day-cols';
+  // Col 1 schedule
+  const c1=document.createElement('div');c1.className='dcol';
+  c1.innerHTML='<span class="slbl">Schedule / Appointments</span>';
+  const sl=document.createElement('div');sl.className='sched-list';
+  for(let hr=6;hr<=20;hr++){
+    const row=document.createElement('div');row.className='srow';
+    const sh=document.createElement('div');sh.className='shour';sh.textContent=String(hr).padStart(2,'0');
+    const inp=document.createElement('input');inp.type='text';
+    const storageKey='day_s'+hr+'_'+dkey;
+    bind(inp,storageKey);
+
+    // Bell button
+    const bell=document.createElement('button');
+    bell.className='bell-btn';
+    bell.id=`bell_${dkey}_${hr}`;
+    bell.title='Set reminder';
+    bell.textContent='🔔';
+    // Check if reminder already set
+    const existingReminder=L.get(`reminder_${dkey}_${hr}`,'');
+    const fireAt=parseInt(L.get(`reminder_fire_${dkey}_${hr}`,'0'));
+    if(existingReminder && fireAt > Date.now()) bell.classList.add('set');
+    bell.onclick=()=>{
+      const eventText=inp.value||'';
+      openReminderModal(dkey,hr,eventText);
+    };
+
+    row.appendChild(sh);row.appendChild(inp);row.appendChild(bell);sl.appendChild(row);
+  }
+  c1.appendChild(sl);cols.appendChild(c1);
+  // Col 2 today + notes
+  const c2=document.createElement('div');c2.className='dcol';
+  c2.innerHTML='<span class="slbl">Today — write it all down</span>';
+  const wb=document.createElement('div');wb.className='ta-box';
+  const wta=document.createElement('textarea');wta.placeholder='Write freely about today…';wta.style.minHeight='170px';
+  bind(wta,'day_w_'+dkey);wb.appendChild(wta);c2.appendChild(wb);
+  const nl=document.createElement('span');nl.className='slbl';nl.style.marginTop='8px';nl.textContent='Notes';c2.appendChild(nl);
+  const nb2=document.createElement('div');nb2.className='ta-box';
+  const nta=document.createElement('textarea');nta.placeholder='Notes…';nta.style.minHeight='90px';
+  bind(nta,'day_n_'+dkey);nb2.appendChild(nta);c2.appendChild(nb2);
+  cols.appendChild(c2);
+  // Col 3 priorities + gratitude
+  const c3=document.createElement('div');c3.className='dcol';
+  c3.innerHTML='<span class="slbl">Top priorities</span>';
+  const pb=document.createElement('div');pb.className='pri-box';
+  for(let i=1;i<=3;i++){
+    const row=document.createElement('div');row.className='pri-row';
+    const dot=document.createElement('div');dot.className='pri-dot';
+    const inp=document.createElement('input');inp.type='text';inp.placeholder=`Priority ${i}`;
+    bind(inp,'day_pr'+i+'_'+dkey);
+    row.appendChild(dot);row.appendChild(inp);pb.appendChild(row);
+  }
+  c3.appendChild(pb);
+  const gl=document.createElement('span');gl.className='slbl';gl.style.marginTop='8px';gl.textContent='Gratitude';c3.appendChild(gl);
+  const gb=document.createElement('div');gb.className='ta-box';
+  const gta=document.createElement('textarea');gta.placeholder='What are you grateful for?';gta.style.minHeight='110px';
+  bind(gta,'day_g_'+dkey);gb.appendChild(gta);c3.appendChild(gb);
+  cols.appendChild(c3);
+  cont.appendChild(cols);
+}
+
+// ═══════════════════════════════════════════════════════
+//  JOURNAL VIEW
+// ═══════════════════════════════════════════════════════
+function goJournal(dkey){
+  const{y,m,d}=pd(dkey);CY=y;
+  buildTabs();
+  const dt=new Date(y,m-1,d);
+  const dn=DF[(dt.getDay()+6)%7];
+  const wk=isoWk(y,m,d);
+  document.getElementById('jnl-title').textContent=`Journal — ${dn}  ${d} ${MN[m-1]} ${y}`;
+  document.getElementById('jnl-sub').textContent=`Week ${wk}  ·  Free writing`;
+  hdr(`Journal — ${dn.slice(0,3)} ${d}`,`Week ${wk}`);
+  activateTab(m);
+  setNav(`
+    <button class="nb gold" onclick="goCover()">⌂ HOME</button>
+    <button class="nb" onclick="goDay('${dkey}')">◂ Back to ${dn.slice(0,3)} ${d}</button>
+    <button class="nb" onclick="goMonth(${y},${m})">← ${MN[m-1].slice(0,3)}</button>
+    <span class="nb-sp"></span>`);
+  buildJournal(dkey);
+  show('journal');
+}
+function buildJournal(dkey){
+  const cont=document.getElementById('jnl-body');cont.innerHTML='';
+  const body=document.createElement('div');body.className='jbody';
+  const prompts=document.createElement('div');prompts.className='jprompts';
+  [['How am I feeling today?','j_feel_'],
+   ["What's my main focus?",'j_focus_'],
+   ['What am I grateful for?','j_grat_'],
+   ['What would make today great?','j_great_'],
+   ['End of day — what happened?','j_eod_']
+  ].forEach(([lbl,prefix])=>{
+    const p=document.createElement('div');p.className='jprompt';
+    const l=document.createElement('div');l.className='jp-lbl';l.textContent=lbl;
+    const ta=document.createElement('textarea');ta.placeholder='…';
+    bind(ta,prefix+dkey);
+    p.appendChild(l);p.appendChild(ta);prompts.appendChild(p);
+  });
+  body.appendChild(prompts);
+  const free=document.createElement('div');free.className='jfree';
+  free.innerHTML='<div class="jfree-lbl">Free writing</div>';
+  const fta=document.createElement('textarea');fta.placeholder='Write freely…';
+  bind(fta,'j_free_'+dkey);free.appendChild(fta);
+  body.appendChild(free);cont.appendChild(body);
+}
+
+// ═══════════════════════════════════════════════════════
+//  REFLECTION VIEW
+// ═══════════════════════════════════════════════════════
+function goReflect(y,wk){
+  CY=y;buildTabs();
+  const dates=wkDates(y,wk);
+  const fmt=d=>`${d.d} ${MN[d.m-1].slice(0,3).toUpperCase()}`;
+  document.getElementById('ref-title').textContent=`Week ${wk} — Reflection`;
+  document.getElementById('ref-sub').textContent=`${fmt(dates[0])} – ${fmt(dates[6])}`;
+  hdr(`Week ${wk} Reflection`,`${fmt(dates[0])} – ${fmt(dates[6])}`);
+  const midM=dates[3].m;
+  activateTab(midM);
+  setNav(`
+    <button class="nb gold" onclick="goCover()">⌂ HOME</button>
+    <button class="nb" onclick="goWeek(${y},${wk})">← Week ${wk}</button>
+    <button class="nb" onclick="goMonth(${y},${midM})">← ${MN[midM-1].slice(0,3)}</button>
+    <span class="nb-sp"></span>`);
+  buildReflect(y,wk);
+  show('reflect');
+}
+function buildReflect(y,wk){
+  const base=`ref_${y}w${String(wk).padStart(2,'0')}`;
+  const cont=document.getElementById('ref-body');cont.innerHTML='';
+  const body=document.createElement('div');body.className='rbody';
+  // Left col
+  const lc=document.createElement('div');lc.className='rcol';
+  // Wins
+  const ws=document.createElement('div');ws.className='rsec';
+  ws.innerHTML='<span class="rsec-lbl">Wins this week</span>';
+  for(let i=1;i<=3;i++){
+    const row=document.createElement('div');row.className='win-row';
+    const dot=document.createElement('div');dot.className='win-dot';
+    const inp=document.createElement('input');inp.type='text';inp.placeholder=`Win ${i}`;
+    bind(inp,base+'_w'+i);row.appendChild(dot);row.appendChild(inp);ws.appendChild(row);
+  }
+  lc.appendChild(ws);
+  // Differently
+  const ds2=document.createElement('div');ds2.className='rsec';
+  ds2.innerHTML="<span class='rsec-lbl'>What I'd do differently</span>";
+  for(let i=1;i<=3;i++){
+    const row=document.createElement('div');row.className='diff-row';
+    const inp=document.createElement('input');inp.type='text';inp.placeholder='…';
+    bind(inp,base+'_d'+i);row.appendChild(inp);ds2.appendChild(row);
+  }
+  lc.appendChild(ds2);
+  // Notes
+  const ns=document.createElement('div');ns.className='rsec';
+  ns.innerHTML='<span class="rsec-lbl">Notes</span>';
+  const nb3=document.createElement('div');nb3.className='notes-box';
+  const nta=document.createElement('textarea');nta.placeholder='Reflection notes…';
+  bind(nta,base+'_notes');nb3.appendChild(nta);ns.appendChild(nb3);lc.appendChild(ns);
+  body.appendChild(lc);
+  // Right col
+  const rc=document.createElement('div');rc.className='rcol';
+  // Ratings
+  const rs=document.createElement('div');rs.className='rsec';
+  rs.innerHTML='<span class="rsec-lbl">Rate the week — tap your number</span>';
+  ['Energy','Focus','Momentum'].forEach(item=>{
+    const row=document.createElement('div');row.className='rrate-row';
+    const lbl=document.createElement('span');lbl.className='rrate-lbl';lbl.textContent=item;
+    row.appendChild(lbl);
+    const circles=document.createElement('div');circles.className='circles';
+    const key=base+'_r_'+item.toLowerCase();
+    const saved=parseInt(L.get(key,'0'))||0;
+    for(let n=1;n<=5;n++){
+      const c=document.createElement('div');
+      c.className='circle'+(n===saved?' sel':'');
+      c.textContent=n;
+      c.onclick=()=>{
+        const cur=parseInt(L.get(key,'0'))||0;
+        const nv=cur===n?0:n;
+        L.set(key,nv);
+        circles.querySelectorAll('.circle').forEach((ci,idx)=>ci.classList.toggle('sel',idx+1===nv));
+      };
+      circles.appendChild(c);
+    }
+    row.appendChild(circles);rs.appendChild(row);
+  });
+  rc.appendChild(rs);
+  // Notes right
+  const rns=document.createElement('div');rns.className='rsec';
+  rns.innerHTML='<span class="rsec-lbl">Notes</span>';
+  const rnb=document.createElement('div');rnb.className='notes-box';
+  const rnta=document.createElement('textarea');rnta.style.minHeight='200px';rnta.placeholder='Notes…';
+  bind(rnta,base+'_notes_r');rnb.appendChild(rnta);rns.appendChild(rnb);rc.appendChild(rns);
+  body.appendChild(rc);cont.appendChild(body);
+}
+
+// ═══════════════════════════════════════════════════════
+//  NOTIFICATIONS
+// ═══════════════════════════════════════════════════════
+
+let _reminderCtx = null; // {dkey, hr, eventText}
+let _selectedMins = null;
+
+// ── Permission ───────────────────────────────────────
+function checkNotifPermission() {
+  if (!('Notification' in window)) return;
+  const dismissed = L.get('notif_dismissed', '');
+  if (dismissed) return;
+  if (Notification.permission === 'default') {
+    document.getElementById('notif-banner').classList.add('show');
+  }
+}
+
+function requestNotifPermission() {
+  Notification.requestPermission().then(perm => {
+    document.getElementById('notif-banner').classList.remove('show');
+    if (perm === 'granted') {
+      showToast('Notifications enabled! Tap 🔔 on any schedule slot to set a reminder.');
+    }
+  });
+}
+
+function dismissNotifBanner() {
+  L.set('notif_dismissed', '1');
+  document.getElementById('notif-banner').classList.remove('show');
+}
+
+// ── Toast message ────────────────────────────────────
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = `position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+      background:var(--surface);color:var(--white);padding:10px 16px;
+      border-radius:6px;border:1px solid var(--teal);font-size:12px;
+      z-index:9998;max-width:80vw;text-align:center;
+      transition:opacity .3s;pointer-events:none;`;
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.style.opacity = '0', 3000);
+}
+
+// ── Open reminder modal ──────────────────────────────
+function openReminderModal(dkey, hr, eventText) {
+  if (!('Notification' in window)) {
+    showToast('Notifications not supported on this browser.');
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    showToast('Notifications are blocked. Enable them in Safari Settings → Websites → Notifications.');
+    return;
+  }
+  if (Notification.permission === 'default') {
+    requestNotifPermission();
+    return;
+  }
+
+  _reminderCtx = { dkey, hr, eventText };
+  _selectedMins = null;
+
+  // Show existing reminder if set
+  const existing = L.get(`reminder_${dkey}_${hr}`, '');
+  document.querySelectorAll('.ropt').forEach(o => {
+    o.classList.remove('active-opt');
+    if (existing && parseInt(o.dataset.mins) === parseInt(existing)) {
+      o.classList.add('active-opt');
+      _selectedMins = parseInt(existing);
+    }
+  });
+
+  const timeStr = `${String(hr).padStart(2,'0')}:00`;
+  document.getElementById('rmodal-title').textContent = `Reminder — ${timeStr}`;
+  document.getElementById('rmodal-sub').textContent =
+    eventText ? `"${eventText.slice(0,40)}"` : 'Choose how far in advance to be notified';
+
+  document.getElementById('reminder-modal').classList.add('open');
+}
+
+function selectReminderOpt(el) {
+  document.querySelectorAll('.ropt').forEach(o => o.classList.remove('active-opt'));
+  el.classList.add('active-opt');
+  _selectedMins = parseInt(el.dataset.mins);
+}
+
+function closeReminderModal() {
+  document.getElementById('reminder-modal').classList.remove('open');
+  _reminderCtx = null; _selectedMins = null;
+}
+
+function clearReminder() {
+  if (!_reminderCtx) return;
+  const { dkey, hr } = _reminderCtx;
+  L.set(`reminder_${dkey}_${hr}`, '');
+  updateBellState(dkey, hr, false);
+  closeReminderModal();
+  showToast('Reminder cleared.');
+}
+
+function saveReminder() {
+  if (!_reminderCtx || !_selectedMins) {
+    showToast('Please choose a reminder time first.');
+    return;
+  }
+  const { dkey, hr, eventText } = _reminderCtx;
+
+  // Calculate the exact fire time
+  const { y, m, d } = pd(dkey);
+  const eventTime = new Date(y, m - 1, d, hr, 0, 0, 0);
+  const fireTime  = new Date(eventTime.getTime() - _selectedMins * 60 * 1000);
+
+  if (fireTime <= new Date()) {
+    showToast('That time has already passed — pick a future date.');
+    closeReminderModal();
+    return;
+  }
+
+  // Store the reminder
+  L.set(`reminder_${dkey}_${hr}`, String(_selectedMins));
+  L.set(`reminder_text_${dkey}_${hr}`, eventText || `${String(hr).padStart(2,'0')}:00`);
+  L.set(`reminder_fire_${dkey}_${hr}`, String(fireTime.getTime()));
+
+  // Schedule via setTimeout (works while app is open)
+  // AND via stored reminders checked on app open
+  scheduleNotification(dkey, hr, eventText, fireTime, _selectedMins);
+
+  updateBellState(dkey, hr, true);
+  closeReminderModal();
+
+  const minsLabel = _selectedMins >= 1440 ? 'day before'
+    : _selectedMins >= 60 ? `${_selectedMins/60}h before`
+    : `${_selectedMins}min before`;
+  showToast(`Reminder set — ${minsLabel} ✓`);
+}
+
+// ── Schedule the notification ────────────────────────
+function scheduleNotification(dkey, hr, eventText, fireTime, minsBefore) {
+  const delay = fireTime.getTime() - Date.now();
+  if (delay <= 0) return;
+
+  const { y, m, d } = pd(dkey);
+  const title = `📅 ${String(hr).padStart(2,'0')}:00 — ${MN[m-1].slice(0,3)} ${d}`;
+  const body  = eventText
+    ? `${eventText.slice(0, 80)}`
+    : `Scheduled for ${String(hr).padStart(2,'0')}:00`;
+  const minsLabel = minsBefore >= 1440 ? 'Tomorrow'
+    : minsBefore >= 60 ? `${minsBefore/60}h away`
+    : `${minsBefore} mins away`;
+
+  // Store for SW-based firing (persists if app closes)
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage({
+      type: 'SCHEDULE_NOTIF',
+      key: `${dkey}_${hr}`,
+      fireAt: fireTime.getTime(),
+      title,
+      body: `${body} (${minsLabel})`,
+      tag: `sc_reminder_${dkey}_${hr}`
+    });
+  }
+
+  // Also set a local setTimeout as fallback (works if app stays open)
+  clearTimeout(window[`_notif_${dkey}_${hr}`]);
+  window[`_notif_${dkey}_${hr}`] = setTimeout(() => {
+    if (Notification.permission === 'granted') {
+      new Notification(title, {
+        body: `${body} (${minsLabel})`,
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+        tag: `sc_reminder_${dkey}_${hr}`,
+        requireInteraction: true
+      });
+    }
+  }, delay);
+}
+
+// ── Restore reminders on app load ────────────────────
+function restoreReminders() {
+  // Walk all stored reminder keys and reschedule any that are still in the future
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('scd_reminder_fire_')) continue;
+      const rawKey = k.replace('scd_reminder_fire_', '');
+      const parts  = rawKey.split('_'); // dkey parts + hr
+      const hr     = parseInt(parts[parts.length - 1]);
+      const dkey   = parts.slice(0, -1).join('_');
+      const fireAt = parseInt(localStorage.getItem(k));
+      if (!fireAt || isNaN(fireAt)) continue;
+      const fireTime = new Date(fireAt);
+      if (fireTime <= new Date()) continue; // already past
+      const eventText = L.get(`reminder_text_${dkey}_${hr}`, '');
+      const minsBefore = parseInt(L.get(`reminder_${dkey}_${hr}`, '30'));
+      scheduleNotification(dkey, hr, eventText, fireTime, minsBefore);
+    }
+  } catch(e) {}
+}
+
+// ── Update bell button appearance ────────────────────
+function updateBellState(dkey, hr, isSet) {
+  const bell = document.getElementById(`bell_${dkey}_${hr}`);
+  if (!bell) return;
+  if (isSet) {
+    bell.classList.add('set');
+    bell.title = 'Reminder set — tap to change';
+  } else {
+    bell.classList.remove('set');
+    bell.title = 'Set reminder';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+function init(){
+  buildTabs();
+  buildCover();
+  goCover();
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+  // Notifications
+  setTimeout(() => {
+    checkNotifPermission();
+    restoreReminders();
+  }, 1500);
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
